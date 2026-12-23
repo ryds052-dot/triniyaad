@@ -4,57 +4,44 @@ import { scrollToSection } from '../utils/navigation.js';
 
 const Navbar = ({ cartCount, onOpenCart }) => {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState('hero');
 
   useEffect(() => {
-    // Sections load lazily, so keep looking until every nav target exists.
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
     const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => { 
-        const { id } = entry.target;
-        setActive((current) => (entry.isIntersecting ? id : current === id ? '' : current));
-      });
+      entries.forEach((entry) => { if (entry.isIntersecting) setActive(entry.target.id); });
     }, { rootMargin: '-35% 0px -55%', threshold: 0 });
-    const pending = new Set(['hero', ...navLinks.map((link) => link.id)]);
-    const attach = () => {
-      pending.forEach((id) => {
-        const element = document.getElementById(id);
-        if (element) { observer.observe(element); pending.delete(id); }
-      });
-      if (!pending.size) mutations.disconnect();
-    };
-    const mutations = new MutationObserver(attach);
-    mutations.observe(document.getElementById('root'), { childList: true, subtree: true });
-    attach();
-    return () => { observer.disconnect(); mutations.disconnect(); };
+    ['hero', ...navLinks.map((link) => link.id)].forEach((id) => {
+      const element = document.getElementById(id);
+      if (element) observer.observe(element);
+    });
+    return () => { window.removeEventListener('scroll', onScroll); observer.disconnect(); };
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event) => { if (event.key === 'Escape') setOpen(false); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
-
-  const go = (id) => { setOpen(false); scrollToSection(id); };
+  const go = (event, id) => { event.preventDefault(); setOpen(false); scrollToSection(id); };
 
   return (
-    <header className={open ? 'nav is-open' : 'nav'}>
-      <button className="nav-brand" type="button" onClick={() => go('hero')} aria-label="Trini-Yaad, back to top">
-        <img src="/images/logo-nav.webp" width="480" height="165" fetchPriority="high" decoding="async" alt="" />
+    <header className={scrolled ? 'site-nav scrolled' : 'site-nav'}>
+      <button className="brand" type="button" onClick={(event) => go(event, 'hero')} aria-label="Trini-Yaad home">
+        <img className="navbar-logo" src="/images/logo-clean.webp?v=3" width="240" height="96" fetchPriority="high" decoding="async" alt="Trini-Yaad at Dubwise Cafe" />
       </button>
-      <nav id="primary-nav" className="nav-links" aria-label="Main navigation">
+      <button className="menu-toggle" type="button" aria-expanded={open} aria-controls="primary-nav" onClick={() => setOpen(!open)}>
+        <span /><span /><span className="sr-only">Menu</span>
+      </button>
+      <nav id="primary-nav" className={open ? 'nav-links open' : 'nav-links'} aria-label="Main navigation">
         {navLinks.map((link) => (
-          <button key={link.id} type="button" aria-current={active === link.id ? 'true' : undefined} onClick={() => go(link.id)}>{link.label}</button>
+          <button key={link.id} className={active === link.id ? 'active' : ''} type="button" aria-current={active === link.id ? 'true' : undefined} onClick={(event) => go(event, link.id)}>
+            {link.label}<span />
+          </button>
         ))}
+        <button className="nav-order" type="button" onClick={(event) => go(event, 'menu')}>Order food</button>
+        <button className="nav-cart" type="button" onClick={onOpenCart} aria-label={`Open cart, ${cartCount} items`}>
+          Tray{cartCount > 0 && <b>{cartCount}</b>}
+        </button>
       </nav>
-      <div className="nav-end">
-        <button className="btn btn-gold nav-tray" type="button" onClick={onOpenCart} aria-label={`Open your tray, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}>
-          Tray <b key={cartCount}>{cartCount}</b>
-        </button>
-        <button className="nav-toggle" type="button" aria-expanded={open} aria-controls="primary-nav" onClick={() => setOpen(!open)}>
-          <i /><i /><span className="sr-only">{open ? 'Close menu' : 'Open menu'}</span>
-        </button>
-      </div>
     </header>
   );
 };

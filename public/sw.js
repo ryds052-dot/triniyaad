@@ -1,4 +1,4 @@
-const CACHE = 'ty-v2';
+const CACHE = 'ty-v1';
 const PRECACHE = ['/', '/index.html', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

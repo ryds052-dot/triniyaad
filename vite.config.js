@@ -11,6 +11,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           react: ['react', 'react-dom', 'react-dom/client'],
+          gsap: ['gsap', 'gsap/ScrollTrigger'],
         },
       },
     },

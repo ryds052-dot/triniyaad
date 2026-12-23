@@ -1,6 +1,5 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/archivo/wdth.css';
 import './index.css';
 import App from './App.jsx';
 
@@ -15,3 +14,4 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   });
 }
+import './order-mount.jsx'

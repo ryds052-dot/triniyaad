@@ -1,43 +1,58 @@
-import Photo from './Photo.jsx';
-import { useOpenStatus } from '../hooks/useOpenStatus.js';
-import { dishById, money } from '../data/menu.js';
-import { site } from '../data/site.js';
-import { scrollToSection } from '../utils/navigation.js';
+﻿import { useEffect, useRef } from "react";
+import { useOpenStatus } from "../hooks/useOpenStatus";
 
-const Hero = ({ cart }) => {
+export default function Hero() {
   const { open, text } = useOpenStatus();
-  const doubles = dishById['dbl-vegan'];
-  const qty = cart.lines[doubles.id]?.qty || 0;
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const play = () => {
+      const p = v.play();
+      if (p && p.catch) p.catch(() => {});
+    };
+    play();
+    v.addEventListener("canplay", play, { once: true });
+    return () => v.removeEventListener("canplay", play);
+  }, []);
 
   return (
-    <section className="hero" id="hero">
-      <div className="hero-copy">
-        <p className="hero-status"><i className={open ? 'dot is-open' : 'dot'} aria-hidden="true" />{text || site.street}</p>
-        <h1 aria-label="Hot doubles. Heavy bass.">
-          <span aria-hidden="true"><b>Hot</b></span>
-          <span aria-hidden="true"><b className="t-gold">doubles.</b></span>
-          <span aria-hidden="true"><b>Heavy</b></span>
-          <span aria-hidden="true"><b className="t-gold">bass.</b></span>
+    <section className="hero-v2" id="top">
+      <div className="hero-v2-copy">
+        <span className="hero-v2-pill">
+          <span className={"hero-v2-dot" + (open ? " is-open" : "")} />
+          {text || "82 Lady Musgrave Rd"}
+        </span>
+
+        <h1 className="hero-v2-title">
+          <span className="hero-v2-line">TRINI</span>
+          <span className="hero-v2-line hero-v2-line-2">YAAD</span>
         </h1>
-        <p className="hero-sub">Trinidadian street food, made to order in the Dubwise Cafe courtyard, {site.area}.</p>
-        <div className="hero-actions">
-          <button type="button" className="btn btn-gold" onClick={() => scrollToSection('menu')}>Order from the menu</button>
-          <a className="btn btn-line" href={`tel:${site.phone}`}>Call the kitchen</a>
+
+        <p className="hero-v2-sub">
+          Doubles, curry and jerk straight off the grill — served hot in the Dubwise Reggae Courtyard.
+        </p>
+
+        <div className="hero-v2-actions">
+          <a className="hero-v2-cta" href="#menu">Order now · from $500</a>
+          <a className="hero-v2-call" href="tel:+18763520139">Call the kitchen</a>
         </div>
       </div>
 
-      <figure className="hero-photo">
-        <Photo name="doubles-apple-j" priority sizes="(max-width: 860px) 100vw, 46vw" alt="Two open doubles piled with channa, tamarind and cucumber beside a bottle of Solo Apple J on a courtyard table" />
-        <figcaption className="hero-tag">
-          <span><b>{doubles.name}</b><small>{money(doubles.price)} JMD</small></span>
-          <button type="button" className="btn btn-ink" onClick={() => cart.bump(doubles.id, 1)}>
-            {qty ? `${qty} in tray` : 'Add to tray'} <span aria-hidden="true">+</span>
-          </button>
-        </figcaption>
-      </figure>
-      <div className="stripes" aria-hidden="true"><i /><i /><i /></div>
+      <div className="hero-v2-card">
+        <video
+          ref={videoRef}
+          className="hero-video"
+          src="/hero-vibe.mp4"
+          poster="/images/courtyard.jpg"
+          muted
+          loop
+          playsInline
+          autoPlay
+          preload="metadata"
+        />
+      </div>
     </section>
   );
-};
-
-export default Hero;
+}
