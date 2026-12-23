@@ -9,7 +9,10 @@ const Navbar = ({ cartCount, onOpenCart }) => {
   useEffect(() => {
     // Sections load lazily, so keep looking until every nav target exists.
     const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => { if (entry.isIntersecting) setActive(entry.target.id); });
+      entries.forEach((entry) => { 
+        const { id } = entry.target;
+        setActive((current) => (entry.isIntersecting ? id : current === id ? '' : current));
+      });
     }, { rootMargin: '-35% 0px -55%', threshold: 0 });
     const pending = new Set(['hero', ...navLinks.map((link) => link.id)]);
     const attach = () => {

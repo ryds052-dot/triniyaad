@@ -6,6 +6,7 @@ import AddToast from './components/AddToast.jsx';
 import { useCart } from './hooks/useCart.js';
 import { money } from './data/menu.js';
 
+const SoundSystem = lazy(() => import('./components/SoundSystem.jsx'));
 const MadeToOrder = lazy(() => import('./components/MadeToOrder.jsx'));
 const GuestLove = lazy(() => import('./components/GuestLove.jsx'));
 const CourtyardVibe = lazy(() => import('./components/CourtyardVibe.jsx'));
@@ -30,6 +31,7 @@ const App = () => {
         <Hero cart={cart} />
         <MenuSection cart={cart} />
         <Suspense fallback={<div className="loading" aria-hidden="true" />}>
+          <SoundSystem cart={cart} />
           <MadeToOrder />
           <GuestLove />
           <CourtyardVibe />
