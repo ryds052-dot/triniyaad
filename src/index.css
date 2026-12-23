@@ -1107,7 +1107,11 @@ html, body { overflow-x: hidden !important; }
 /* PRICE-PREMIUM */
 .dish-order > strong { font-variant-numeric:tabular-nums; letter-spacing:-.02em; color:#f5b800 !important; font-weight:800 !important; font-size:15px !important; white-space:nowrap; }
 .dish-order > strong small { color:rgba(255,255,255,.4) !important; font-size:9px !important; letter-spacing:.1em; }
-@media (min-width:768px) { .dish-card { grid-template-columns:64px minmax(0,1fr) 168px !important; align-items:start !important; } }
+/* rows lost their number column, so two columns: the dish, then price and buttons */
+@media (min-width:768px) {
+  .dish-card { grid-template-columns:minmax(0,1fr) 260px !important; column-gap:32px !important; align-items:start !important; }
+  .menu-section { padding-inline:5vw !important; }
+}
 .stepper { display:flex !important; align-items:center !important; gap:4px !important; height:40px !important; border:1px solid rgba(245,184,0,.28) !important; border-radius:999px !important; padding:0 3px !important; margin-top:10px !important; }
 .stepper button { width:32px !important; height:32px !important; border:0 !important; background:none !important; color:#f5b800 !important; font-size:17px !important; }
 .stepper output { width:22px !important; text-align:center !important; font-size:13px !important; font-weight:800 !important; }
