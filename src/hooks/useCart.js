@@ -16,6 +16,7 @@ const load = () => {
 export const useCart = () => {
   const [lines, setLines] = useState(load);
   const [open, setOpen] = useState(false);
+  const [lastAdded, setLastAdded] = useState(null);
 
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(lines));
@@ -31,6 +32,8 @@ export const useCart = () => {
   }, []);
 
   const bump = useCallback((id, delta, options) => {
+    // A new object each time, so adding the same dish twice still announces.
+    if (delta > 0) setLastAdded({ name: dishById[id]?.name });
     setLines((current) => {
       const qty = Math.max(0, (current[id]?.qty || 0) + delta);
       const next = { ...current };
@@ -76,5 +79,5 @@ export const useCart = () => {
 
   const sendHref = (details) => wa(message(details));
 
-  return { lines, items, count, subtotal, open, setOpen, setQty, bump, setOptions, clear, sendHref };
+  return { lines, items, lastAdded, count, subtotal, open, setOpen, setQty, bump, setOptions, clear, sendHref };
 };

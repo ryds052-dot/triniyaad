@@ -43,8 +43,8 @@ export const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday',
 
 export const navLinks = [
   { id: 'menu', label: 'Menu' },
-  { id: 'courtyard', label: 'The Courtyard' },
-  { id: 'visit', label: 'Visit Us' },
+  { id: 'courtyard', label: 'The courtyard' },
+  { id: 'visit', label: 'Find us' },
 ];
 
 export const wa = (text) => `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(text)}`;

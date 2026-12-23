@@ -35,11 +35,11 @@ const CartDrawer = ({ cart }) => {
     <div className="drawer-backdrop" onMouseDown={() => cart.setOpen(false)}>
       <aside className="order-drawer" ref={panel} role="dialog" aria-modal="true" aria-label="Your order" onMouseDown={(event) => event.stopPropagation()}>
         <div className="drawer-head">
-          <div><p>Your tray</p><h3>Checkout</h3></div>
+          <h2>Your tray</h2>
           <button onClick={() => cart.setOpen(false)} aria-label="Close order drawer">×</button>
         </div>
 
-        {cart.count === 0 ? <p className="empty-order">Tray&apos;s empty. Add something from the menu.</p> : (
+        {cart.count === 0 ? <p className="empty-order">Nothing in here yet. Add something from the board.</p> : (
           <>
             <div className="order-list">
               {cart.items.map((item) => (
@@ -84,12 +84,12 @@ const CartDrawer = ({ cart }) => {
             </div>
 
             <a className={valid ? 'whatsapp-button' : 'whatsapp-button disabled'} href={valid ? href : undefined} target="_blank" rel="noopener noreferrer" aria-disabled={!valid}>
-              Send order on WhatsApp <span aria-hidden="true">↗</span>
+              Send order on WhatsApp
             </a>
             <button type="button" className="clear-cart" onClick={cart.clear}>Clear tray</button>
             <div className="order-channels">
               <a href={`tel:${site.phone}`}>Call {site.phoneDisplay}</a>
-              <a href={`https://instagram.com/${site.instagram}`} target="_blank" rel="noopener noreferrer">Instagram DM @{site.instagram.toUpperCase()}</a>
+              <a href={`https://instagram.com/${site.instagram}`} target="_blank" rel="noopener noreferrer">Instagram DM @{site.instagram}</a>
               <p>Also on <a href="https://www.7krave.com/" target="_blank" rel="noopener">7Krave</a> &amp; <a href="https://www.google.com/search?q=QuickCart+Jamaica+delivery" target="_blank" rel="noopener">QuickCart</a></p>
             </div>
           </>

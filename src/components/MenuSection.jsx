@@ -1,106 +1,114 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Photo from './Photo.jsx';
 import { menuGroups, money, peppers, sauces } from '../data/menu.js';
+import { scrollToSection } from '../utils/navigation.js';
 
-const FILTERS = [
-  { id: 'all', label: 'Everything' },
-  { id: 'vegan', label: 'Vegan' },
-  { id: 'fish', label: 'Seafood' },
-];
-
-const MenuSection = ({ cart }) => {
-  const [active, setActive] = useState(null);
-  const [filter, setFilter] = useState('all');
-  const [board, setBoard] = useState(false);
-  const tabs = useRef(null);
-
-  const shown = active ? menuGroups.filter((e) => e.id === active) : menuGroups;
-  const group = shown[0] || menuGroups[0];
-
-
-
-
-  const onTabKey = (event, index) => {
-    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const buttons = [...tabs.current.querySelectorAll('button')];
-    const target = event.key === 'Home' ? 0
-      : event.key === 'End' ? buttons.length - 1
-      : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
-    buttons[target].focus();
-    setActive(menuGroups[target].id);
-  };
+const Dish = ({ item, cart, onLook }) => {
+  const line = cart.lines[item.id];
+  const qty = line?.qty || 0;
+  const picked = line?.sauces || [];
+  const toggleSauce = (sauce) => cart.setOptions(item.id, 'sauces', picked.includes(sauce) ? picked.filter((entry) => entry !== sauce) : [...picked, sauce]);
 
   return (
-    <section id="menu" className="menu-section">
-      <div className="section-heading">
-        <p className="eyebrow">The Food Line</p>
-        <h2>Choose your <em>island mood.</em></h2>
-        <a href="#board-modal" className="board-preview"><img src="/images/board.jpg?v=1" alt="The hand-painted Trini-Yaad menu board" loading="lazy" decoding="async" width="1400" height="1000" /><span className="board-preview__label">See di whole board <span aria-hidden="true">↗</span></span></a>
+    <li className={qty ? 'dish in-tray' : 'dish'} onPointerEnter={onLook} onFocus={onLook}>
+      <div className="dish-row">
+        <div className="dish-text">
+          <h4>{item.name}{item.tags.map((tag) => <small key={tag}>{tag}</small>)}</h4>
+          <p>{item.description}</p>
+        </div>
+        <strong className="dish-price">{money(item.price)}</strong>
+        {qty === 0 ? (
+          <button type="button" className="dish-add" onClick={() => cart.bump(item.id, 1)} aria-label={`Add ${item.name} to your tray`}>Add</button>
+        ) : (
+          <div className="stepper" role="group" aria-label={`${item.name} quantity`}>
+            <button type="button" onClick={() => cart.bump(item.id, -1)} aria-label={`One fewer ${item.name}`}>−</button>
+            <output aria-live="polite" key={qty}>{qty}</output>
+            <button type="button" onClick={() => cart.bump(item.id, 1)} aria-label={`One more ${item.name}`}>+</button>
+          </div>
+        )}
       </div>
+      {qty > 0 && item.options && (
+        <div className="dish-options">
+          <div role="group" aria-label={`Pepper level for ${item.name}`}>
+            <span>Pepper</span>
+            {peppers.map((level) => (
+              <button type="button" key={level} aria-pressed={line.pepper === level} aria-label={level} onClick={() => cart.setOptions(item.id, 'pepper', line.pepper === level ? '' : level)}>{level.replace(' Pepper', '')}</button>
+            ))}
+          </div>
+          <div role="group" aria-label={`Extra sauce for ${item.name}`}>
+            <span>Sauce</span>
+            {sauces.map((sauce) => (
+              <button type="button" key={sauce} aria-pressed={picked.includes(sauce)} onClick={() => toggleSauce(sauce)}>{sauce}</button>
+            ))}
+          </div>
+        </div>
+      )}
+    </li>
+  );
+};
 
-      <div className="menu-toolbar">
-        <div className="menu-tabs" role="tablist" aria-label="Menu categories" ref={tabs}>
-          {menuGroups.map((entry, index) => (
-            <button
-              key={entry.id}
-              id={`tab-${entry.id}`}
-              className={active === entry.id ? 'active' : ''}
-              role="tab"
-              type="button"
-              aria-selected={active === entry.id}
-              aria-controls={`panel-${entry.id}`}
-              tabIndex={active === entry.id ? 0 : -1}
-              onClick={() => setActive(active === entry.id ? null : entry.id)}
-              onKeyDown={(event) => onTabKey(event, index)}
-            >
-              <span>{entry.label}</span><small>{entry.eyebrow}</small>
-            </button>
+const Group = ({ group, cart }) => {
+  const [look, setLook] = useState(group.photos[0].name);
+  return (
+    <section className={`group group-${group.tone}`} id={group.id} aria-labelledby={`${group.id}-title`}>
+      <div className="group-photo">
+        {group.photos.map((photo) => (
+          <Photo key={photo.name} name={photo.name} alt={photo.alt} className={photo.name === look ? 'is-on' : ''} sizes="(max-width: 860px) 100vw, 42vw" />
+        ))}
+      </div>
+      <div className="group-body">
+        <h3 id={`${group.id}-title`}>{group.label}</h3>
+        <p className="group-about">{group.description}</p>
+        <ul className="dishes">
+          {group.items.map((item) => (
+            <Dish key={item.id} item={item} cart={cart} onLook={() => item.photo && setLook(item.photo)} />
           ))}
-        </div>
-        <div className="menu-toolbar-right">
-        </div>
+        </ul>
+      </div>
+    </section>
+  );
+};
+
+const MenuSection = ({ cart }) => {
+  const [active, setActive] = useState(menuGroups[0].id);
+  const board = useRef(null);
+  const tabs = useRef(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => { if (entry.isIntersecting) setActive(entry.target.id); });
+    }, { rootMargin: '-30% 0px -65%' });
+    menuGroups.forEach((group) => observer.observe(document.getElementById(group.id)));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    // Keep the current tab in view on phones without moving the page itself.
+    const row = tabs.current;
+    const tab = row.querySelector('[aria-current]');
+    if (tab) row.scrollTo({ left: tab.offsetLeft - 20, behavior: 'smooth' });
+  }, [active]);
+
+  return (
+    <section id="menu" className="menu" aria-labelledby="menu-title">
+      <div className="menu-head">
+        <h2 id="menu-title">The board</h2>
+        <p>Add what you want, pick your pepper, and send the order to the kitchen on WhatsApp. Prices in JMD.</p>
+        <button type="button" className="btn btn-line" onClick={() => board.current.showModal()}>See the painted board</button>
       </div>
 
-      <div role="tabpanel" id={`panel-${active || 'all'}`} aria-labelledby={`tab-${active || 'all'}`} tabIndex={-1}>
+      <nav className="menu-tabs" aria-label="Menu categories" ref={tabs}>
+        {menuGroups.map((group) => (
+          <button key={group.id} type="button" aria-current={active === group.id ? 'true' : undefined} onClick={() => scrollToSection(group.id)}>{group.label}</button>
+        ))}
+      </nav>
 
-        <div className="menu-grid">{shown.map((entry) => (<div key={entry.id} className="menu-group"><div className="menu-group-head"><h3>{entry.label}</h3><small>{entry.eyebrow}</small></div>
-          {entry.items.map((item, index) => {
-            const line = cart.lines[item.id];
-            const qty = line?.qty || 0;
-            return (
-              <article className={qty ? 'dish-card in-cart' : 'dish-card'} key={item.id}>
-                <div className="dish-main">
-                  <h3>{item.name}</h3>
-                  <p>{item.description}</p>
-                  {item.tags.length > 0 && (
-                    <ul className="dish-tags">{item.tags.map((tag) => <li key={tag} className={`tag tag-${tag}`}>{tag}</li>)}</ul>
-                  )}
-                </div>
-                <div className="dish-order">
-                  <strong>{money(item.price)} <small>JMD</small></strong>
-                  {qty > 0 && item.options && (
-                    <div className="dish-options">
-                      <select aria-label={`Pepper level for ${item.name}`} value={line?.pepper || ''} onChange={(event) => cart.setOptions(item.id, 'pepper', event.target.value)}>
-                        <option value="">Pepper level</option>
-                        {peppers.map((level) => <option key={level}>{level}</option>)}
-                      </select>
-                      <select aria-label={`Extra sauce for ${item.name}`} value={line?.sauces?.[0] || ''} onChange={(event) => cart.setOptions(item.id, 'sauces', event.target.value ? [event.target.value] : [])}>
-                        <option value="">Extra sauce</option>
-                        {sauces.map((sauce) => <option key={sauce}>{sauce}</option>)}
-                      </select>
-                    </div>
-                  )}
-                  <div className="stepper">
-                    <button type="button" onClick={() => cart.bump(item.id, -1)} disabled={!qty} aria-label={`Remove one ${item.name}`}>−</button>
-                    <output aria-live="polite">{qty}</output>
-                    <button type="button" onClick={() => cart.bump(item.id, 1)} aria-label={`Add one ${item.name}`}>Add</button>
-                  </div>
-                </div>
-              </article>
-            );
-            })}</div>))}</div>
-          {shown.every((entry) => entry.items.length === 0) && <p className="menu-empty">Nothing in this category matches that filter.</p>}
-      </div>
+      {menuGroups.map((group) => <Group key={group.id} group={group} cart={cart} />)}
+
+      <dialog className="board" ref={board} aria-label="The painted menu board" onClick={(event) => { if (event.target === board.current) board.current.close(); }}>
+        <Photo name="board" alt="The hand-painted Trini-Yaad menu board outside the Dubwise courtyard" sizes="90vw" />
+        <button type="button" className="btn btn-gold" onClick={() => board.current.close()}>Close</button>
+      </dialog>
     </section>
   );
 };
